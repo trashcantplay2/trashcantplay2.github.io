@@ -2,7 +2,7 @@
 
 Open the app in Safari on iOS 18.4 or later. Use **Share → Add to Home Screen** for direct access.
 
-Tap **Choose an MP3 folder**, navigate into a music folder in Files, and tap **Open**. The library includes MP3s in the folder and its subfolders. Choose the folder again after reopening or reloading the app.
+Tap **Choose an MP3 folder**, navigate into a music folder in Files, and tap **Open**. The app saves local copies of the MP3s, including those in subfolders, and restores them when you reopen it. Keep the app open until it finishes saving. Select the folder again to import changes to its contents.
 
 Use the tag icon beside a song to edit its tags. To build a random playlist, choose a tag or **All songs**, enter a song count, and tap the shuffle icon.
 

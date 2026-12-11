@@ -17,12 +17,12 @@ public partial class Music
     private List<MusicTrack> Library = [];
     private List<MusicTrack> Queue = [];
     private string SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
-    private string? EditingId, Message, FolderName;
+    private string? EditingId, Message, FolderName, FolderSaveError;
     private int? RequestedCount = 5;
     private int ActiveIndex = -1;
     private double Rate = 1;
     private RepeatMode Repeat;
-    private bool Ready, Busy, Playing, CanSeek, FocusEditor, Disposed;
+    private bool Ready, Busy, Playing, CanSeek, FocusEditor, Disposed, SavingFolder;
 
     private List<MusicTrack> VisibleSongs => Library.Where(song =>
         song.Title.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) ||
@@ -82,6 +82,7 @@ public partial class Music
                 return;
             }
             Ready = true;
+            await player.InvokeVoidAsync("restore");
         }
         catch (JSException)
         {
@@ -200,7 +201,7 @@ public partial class Music
     private static string ErrorText(JSException ex) => ex.Message.Split('\n')[0];
 
     [JSInvokable]
-    public Task FolderSelected(List<MusicTrack>? tracks, string? folder, string? notice) => InvokeAsync(() =>
+    public Task FolderSelected(List<MusicTrack>? tracks, string? folder, string? notice, bool saving) => InvokeAsync(() =>
     {
         if (Disposed)
             return;
@@ -208,12 +209,24 @@ public partial class Music
         {
             Library = tracks;
             FolderName = folder;
+            SavingFolder = saving;
+            FolderSaveError = null;
             Queue = [];
             ActiveIndex = -1;
             Playing = CanSeek = false;
             SelectedTag = Search = "";
         }
         Message = notice;
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task FolderSaved(string? error) => InvokeAsync(() =>
+    {
+        if (Disposed)
+            return;
+        SavingFolder = false;
+        FolderSaveError = error;
         StateHasChanged();
     });
 

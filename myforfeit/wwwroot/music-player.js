@@ -1,8 +1,11 @@
+import { restoreFolder, saveFolder } from "./music-folder.js";
+
 export function createPlayer(audio, picker, callback, initialRate, timeline) {
     const files = new Map();
     const scrubber = timeline.querySelector("input");
     const elapsed = timeline.querySelector("[data-elapsed]");
     const remaining = timeline.querySelector("[data-remaining]");
+    const mediaSession = navigator.mediaSession;
     let objectUrl;
     let queue = [];
     let index = -1;
@@ -19,8 +22,10 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
     }
 
     function playbackState(error = null) {
-        if (objectUrl)
-            notify("PlaybackChanged", index, !audio.paused && !audio.ended, canSeek(), error);
+        if (!objectUrl) return;
+        const playing = !audio.paused && !audio.ended;
+        if (mediaSession) mediaSession.playbackState = playing ? "playing" : "paused";
+        notify("PlaybackChanged", index, playing, canSeek(), error);
     }
 
     function formatTime(seconds) {
@@ -59,14 +64,21 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
         audio.removeAttribute("src");
         audio.load();
         URL.revokeObjectURL(previousUrl);
+        if (mediaSession) {
+            mediaSession.metadata = null;
+            mediaSession.playbackState = "none";
+        }
         updateTimeline();
     }
 
     async function playFile(position) {
         releaseFile();
         index = position;
-        objectUrl = URL.createObjectURL(files.get(queue[index]));
+        const { file, track } = files.get(queue[index]);
+        objectUrl = URL.createObjectURL(file);
         audio.src = objectUrl;
+        if (mediaSession && typeof MediaMetadata === "function")
+            mediaSession.metadata = new MediaMetadata({ title: track.title });
         applyRate();
         playbackState();
         await audio.play();
@@ -83,14 +95,22 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
         }
     }
 
-    function folderChanged() {
+    function loadLibrary(entries) {
+        releaseFile();
+        files.clear();
+        queue = [];
+        index = -1;
+        for (const entry of entries) files.set(entry.track.id, entry);
+    }
+
+    async function folderChanged() {
         const selected = Array.from(picker.files);
         picker.value = "";
         if (selected.length === 0) return;
 
         const relativePath = selected[0].webkitRelativePath ?? "";
         if (!relativePath.includes("/")) {
-            notify("FolderSelected", null, null, "This browser couldn’t open a folder. On iPhone, use Safari on iOS 18.4 or later.");
+            notify("FolderSelected", null, null, "This browser couldn’t open a folder. On iPhone, use Safari on iOS 18.4 or later.", false);
             return;
         }
         const folderName = relativePath.split("/")[0];
@@ -98,27 +118,36 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
         const mp3s = selected.filter(file => /\.mp3$/i.test(file.name))
             .sort((left, right) => left.webkitRelativePath.localeCompare(right.webkitRelativePath));
         if (mp3s.length === 0) {
-            notify("FolderSelected", null, null, "That folder has no MP3 files.");
+            notify("FolderSelected", null, null, "That folder has no MP3 files.", false);
             return;
         }
 
-        releaseFile();
-        files.clear();
-        queue = [];
-        index = -1;
-        const tracks = mp3s.map(file => {
+        const ids = new Set();
+        const entries = mp3s.map(file => {
             // Keep the existing tag key when reopening a previously tagged file.
             const fileId = "files:" + JSON.stringify([file.name, file.size, file.lastModified]);
             const path = file.webkitRelativePath;
-            const id = files.has(fileId) ? fileId + ":" + path : fileId;
-            files.set(id, file);
+            const id = ids.has(fileId) ? fileId + ":" + path : fileId;
+            ids.add(id);
             return {
-                id,
-                title: file.name.replace(/\.mp3$/i, ""),
-                folder: path.slice(0, path.lastIndexOf("/")),
+                file,
+                track: {
+                    id,
+                    title: file.name.replace(/\.mp3$/i, ""),
+                    folder: path.slice(0, path.lastIndexOf("/")),
+                },
             };
         });
-        notify("FolderSelected", tracks, folderName, null);
+        loadLibrary(entries);
+        notify("FolderSelected", entries.map(({ track }) => track), folderName, null, true);
+        try {
+            navigator.storage?.persist?.().catch(() => {});
+            await saveFolder(folderName, entries);
+            notify("FolderSaved", null);
+        } catch (error) {
+            console.warn("MP3 folder storage failed", error);
+            notify("FolderSaved", "Couldn't save this folder on this device. You can play it now, but you'll need to select it again.");
+        }
     }
 
     const audioListeners = {
@@ -144,6 +173,18 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
     updateTimeline();
 
     return {
+        async restore() {
+            try {
+                const saved = await restoreFolder();
+                if (!saved || disposed) return;
+                loadLibrary(saved.entries);
+                notify("FolderSelected", saved.entries.map(({ track }) => track), saved.folder, null, false);
+            } catch (error) {
+                console.warn("MP3 folder restore failed", error);
+                notify("FolderSelected", null, null, "Couldn't restore the saved MP3 folder. Choose it again.", false);
+            }
+        },
+
         async start(ids) {
             if (!Array.isArray(ids) || ids.length === 0 || ids.some(id => !files.has(id)))
                 throw new Error("This song is no longer available. Choose the MP3 folder again.");

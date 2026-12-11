@@ -95,9 +95,17 @@
             </div>
             <label class="glass icon-button folder-picker" title="Choose MP3 folder">
                 <MusicIcon Name="folder" />
-                <input @ref="filePicker" type="file" webkitdirectory multiple aria-label="Choose MP3 folder" disabled="@(!Ready || Busy || EditingId is not null)" />
+                <input @ref="filePicker" type="file" webkitdirectory multiple aria-label="Choose MP3 folder" disabled="@(!Ready || Busy || SavingFolder || EditingId is not null)" />
             </label>
         </div>
+        @if (SavingFolder)
+        {
+            <small role="status">Saving folder on this device…</small>
+        }
+        @if (FolderSaveError is not null)
+        {
+            <small role="status">@FolderSaveError</small>
+        }
 
         @if (Library.Count > 0)
         {
