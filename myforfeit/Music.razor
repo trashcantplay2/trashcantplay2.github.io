@@ -66,18 +66,19 @@
             </div>
         </div>
 
-        @if (Queue.Count > 1)
-        {
-            <details class="surface queue-panel">
-                <summary><MusicIcon Name="queue" /> Queue <span>@Queue.Count</span></summary>
-                <ol class="queue">
-                    @for (var i = 0; i < Queue.Count; i++)
-                    {
-                        <li class="@(i == ActiveIndex ? "current" : null)" aria-current="@(i == ActiveIndex ? "true" : null)">@Queue[i].Title</li>
-                    }
-                </ol>
-            </details>
-        }
+        <div class="queue-region" hidden="@(Queue.Count <= 1)">
+            @if (Queue.Count > 1)
+            {
+                <details class="surface queue-panel">
+                    <summary><MusicIcon Name="queue" /> Queue <span>@Queue.Count</span></summary>
+                    <div class="queue" role="list" aria-label="Playlist order">
+                        <Virtualize @key="Queue" Items="@Queue" Context="song" ItemSize="72">
+                            @SongRow(song, () => PlayQueuedSong(song), song == CurrentTrack)
+                        </Virtualize>
+                    </div>
+                </details>
+            }
+        </div>
     </section>
 
     @if (!string.IsNullOrEmpty(Message))
@@ -133,27 +134,9 @@
                 <MusicIcon Name="search" />
                 <input type="search" aria-label="Search library" placeholder="Filename, title, artist, or album" @bind="Search" @bind:event="oninput" />
             </label>
-            <div>
+            <div role="list" aria-label="Library songs">
                 <Virtualize @key="Library" Items="@VisibleSongs" Context="song" ItemSize="72">
-                    <div class="song">
-                        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Play {song.Title}")" @onclick="() => Start([song])">
-                            <MusicIcon Name="play" />
-                        </button>
-                        <div class="track-text">
-                            <strong class="rolling-title"><span>@song.Title</span></strong>
-                            @if (TagsFor(song).Length > 0)
-                            {
-                                <small class="tags">@string.Join(" · ", TagsFor(song))</small>
-                            }
-                            else
-                            {
-                                <small>@song.Folder</small>
-                            }
-                        </div>
-                        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Edit tags for {song.Title}")" title="Edit tags" @onclick="() => Edit(song)">
-                            <MusicIcon Name="tag" />
-                        </button>
-                    </div>
+                    @SongRow(song, () => Start([song]))
                 </Virtualize>
             </div>
         }
@@ -175,4 +158,26 @@
             <button type="submit" class="save">Save tags</button>
         </form>
     </div>
+}
+
+@code {
+    private RenderFragment SongRow(MusicTrack song, Func<Task> play, bool current = false) => @<div class="song @(current ? "current" : null)" role="listitem" aria-current="@(current ? "true" : null)">
+        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Play {song.Title}")" @onclick="play">
+            <MusicIcon Name="play" />
+        </button>
+        <div class="track-text">
+            <strong class="rolling-title"><span>@song.Title</span></strong>
+            @if (TagsFor(song).Length > 0)
+            {
+                <small class="tags">@string.Join(" · ", TagsFor(song))</small>
+            }
+            else
+            {
+                <small>@song.Folder</small>
+            }
+        </div>
+        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Edit tags for {song.Title}")" title="Edit tags" @onclick="() => Edit(song)">
+            <MusicIcon Name="tag" />
+        </button>
+    </div>;
 }

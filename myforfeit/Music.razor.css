@@ -331,11 +331,12 @@ button:disabled, input:disabled, select:disabled {
 }
 
 .queue {
-    margin: 0;
-    padding: 0 0 .35rem 1.5rem;
-    max-height: 12rem;
-    overflow: auto;
-    overflow-wrap: anywhere;
+    max-height: 216px;
+    overflow-y: auto;
+}
+
+.queue .current {
+    background: #e2c8ff12;
 }
 
 .current, .tags {

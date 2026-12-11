@@ -138,6 +138,8 @@ public partial class Music
 
     private Task Toggle() => Run(() => player!.InvokeVoidAsync("toggle").AsTask());
     private Task Move(int offset) => Run(() => player!.InvokeVoidAsync("move", offset).AsTask());
+    private Task PlayQueuedSong(MusicTrack song) =>
+        Run(() => player!.InvokeVoidAsync("playAt", Queue.IndexOf(song)).AsTask());
     private Task Seek(int seconds) => Run(() => player!.InvokeVoidAsync("seek", seconds).AsTask());
 
     private Task CycleRepeat() => Run(async () =>
