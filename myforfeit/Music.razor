@@ -169,8 +169,8 @@
                 <button type="button" class="icon-button" aria-label="Cancel" @onclick="CloseEditor"><MusicIcon Name="close" /></button>
             </div>
             <label>
-                Separate tags with commas
-                <input type="text" placeholder="Workout, favorites" @bind="TagDraft" @bind:event="oninput" @ref="tagInput" />
+                Enter one tag per line
+                <textarea rows="3" @bind="TagDraft" @bind:event="oninput" @ref="tagInput"></textarea>
             </label>
             <button type="submit" class="save">Save tags</button>
         </form>

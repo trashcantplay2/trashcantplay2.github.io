@@ -210,7 +210,7 @@ h2 {
     justify-items: center;
 }
 
-button, select, input {
+button, select, input, textarea {
     font: inherit;
 }
 
@@ -363,7 +363,7 @@ button:disabled, input:disabled, select:disabled {
     align-items: center;
 }
 
-select, input:not([type="file"], [type="range"]) {
+select, input:not([type="file"], [type="range"]), textarea {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;

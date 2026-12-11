@@ -14,6 +14,7 @@ public partial class Music
     private IJSObjectReference? module, player;
     private DotNetObjectReference<Music>? callback;
     private Dictionary<string, string[]> Tags = [];
+    private Dictionary<string, string[]> ArtistTags = [], TagOverrides = [];
     private List<MusicTrack> Library = [];
     private List<MusicTrack> Queue = [];
     private string SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
@@ -43,7 +44,13 @@ public partial class Music
     private bool CanMoveNext => ActiveIndex >= 0 && (ActiveIndex < Queue.Count - 1 || CanWrapQueue);
     private bool CanWrapQueue => Repeat == RepeatMode.All && Queue.Count > 1;
     private static string FormatRate(double rate) => rate.ToString("0.##", CultureInfo.InvariantCulture);
-    private string[] TagsFor(MusicTrack song) => Tags.GetValueOrDefault(song.Id) ?? [];
+    private string[] TagsFor(MusicTrack song)
+    {
+        if (TagOverrides.TryGetValue(song.Id, out var custom))
+            return custom;
+        return (Tags.GetValueOrDefault(song.Id) ?? [])
+            .Union(ArtistTags.GetValueOrDefault(song.Id) ?? [], TagComparer).ToArray();
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -58,6 +65,7 @@ public partial class Music
         try
         {
             Tags = await Storage.GetItemAsync<Dictionary<string, string[]>>("music.tags") ?? [];
+            TagOverrides = await Storage.GetItemAsync<Dictionary<string, string[]>>("music.tagOverrides") ?? [];
             var saved = await Storage.GetItemAsync<double>("music.speed");
             Rate = Speeds.Contains(saved) ? saved : 1;
         }
@@ -148,7 +156,7 @@ public partial class Music
     {
         EditingId = song.Id;
         EditingTitle = song.Title;
-        TagDraft = string.Join(", ", TagsFor(song));
+        TagDraft = string.Join("\n", TagsFor(song));
         FocusEditor = true;
     }
 
@@ -158,15 +166,11 @@ public partial class Music
             return;
         await Run(async () =>
         {
-            var values = TagDraft.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            var values = TagDraft.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
                 .Distinct(TagComparer).ToArray();
-            var updated = new Dictionary<string, string[]>(Tags);
-            if (values.Length == 0)
-                updated.Remove(id);
-            else
-                updated[id] = values;
-            await Storage.SetItemAsync("music.tags", updated);
-            Tags = updated;
+            var updated = new Dictionary<string, string[]>(TagOverrides) { [id] = values };
+            await Storage.SetItemAsync("music.tagOverrides", updated);
+            TagOverrides = updated;
             SelectedTag = AvailableTags.FirstOrDefault(tag => TagComparer.Equals(tag, SelectedTag)) ?? "";
             CloseEditor();
         });
@@ -209,6 +213,7 @@ public partial class Music
         if (tracks is not null)
         {
             Library = tracks;
+            ArtistTags = [];
             FolderName = folder;
             SavingFolder = saving;
             FolderSaveError = null;
@@ -218,6 +223,15 @@ public partial class Music
             SelectedTag = Search = "";
         }
         Message = notice;
+        StateHasChanged();
+    });
+
+    [JSInvokable]
+    public Task ArtistTagsLoaded(Dictionary<string, string[]> artists) => InvokeAsync(() =>
+    {
+        if (Disposed)
+            return;
+        ArtistTags = artists;
         StateHasChanged();
     });
 
