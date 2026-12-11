@@ -1,0 +1,210 @@
+/* /Music.razor.rz.scp.css */
+.music[b-ntmzcbeui0] {
+    --ink: #f3f1f7;
+    --muted: #b7afc6;
+    --line: #464052;
+    --panel: #211c2b;
+    --accent: #d7ff81;
+    max-width: 38rem;
+    margin: 0 auto 2rem;
+    padding: clamp(.75rem, 4vw, 1.5rem);
+    background: #15121d;
+    color: var(--ink);
+    border-radius: 1.5rem;
+}
+
+.music-heading[b-ntmzcbeui0] {
+    padding: .25rem .35rem .75rem;
+}
+
+h1[b-ntmzcbeui0] {
+    margin: 0;
+    font-size: 2.25rem;
+    letter-spacing: -.05em;
+}
+
+h2[b-ntmzcbeui0] {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.panel[b-ntmzcbeui0] {
+    display: grid;
+    gap: .75rem;
+    padding: .875rem;
+    margin-bottom: .75rem;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+}
+
+.panel:last-child[b-ntmzcbeui0] {
+    margin-bottom: 0;
+}
+
+.player[b-ntmzcbeui0] {
+    background: linear-gradient(135deg, #33264c, var(--panel) 75%);
+}
+
+.now-playing[b-ntmzcbeui0], .song[b-ntmzcbeui0] {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+}
+
+.art[b-ntmzcbeui0] {
+    flex: 0 0 3.5rem;
+    height: 3.5rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: .65rem;
+    background: #4b3869;
+    color: var(--accent);
+    font-size: 1.75rem;
+}
+
+.art img[b-ntmzcbeui0] {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.track-text[b-ntmzcbeui0] {
+    min-width: 0;
+    flex: 1;
+}
+
+.track-text > *[b-ntmzcbeui0] {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+small[b-ntmzcbeui0] {
+    color: var(--muted);
+}
+
+.transport[b-ntmzcbeui0], .sources[b-ntmzcbeui0], .filters[b-ntmzcbeui0] {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: .4rem;
+}
+
+.filters[b-ntmzcbeui0] {
+    grid-template-columns: minmax(0, 1fr) 5rem;
+}
+
+button[b-ntmzcbeui0], select[b-ntmzcbeui0], input[b-ntmzcbeui0] {
+    box-sizing: border-box;
+    min-height: 44px;
+    border: 1px solid var(--line);
+    border-radius: .6rem;
+    background: #2f293a;
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+button[b-ntmzcbeui0] {
+    padding: .35rem .4rem;
+    font-weight: 650;
+}
+
+button:disabled[b-ntmzcbeui0] {
+    opacity: .5;
+}
+
+button:focus-visible[b-ntmzcbeui0], select:focus-visible[b-ntmzcbeui0], input:focus-visible[b-ntmzcbeui0], summary:focus-visible[b-ntmzcbeui0] {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.accent[b-ntmzcbeui0] {
+    color: #222b11;
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
+.selected[b-ntmzcbeui0] {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+label[b-ntmzcbeui0] {
+    display: grid;
+    gap: .3rem;
+    min-width: 0;
+}
+
+select[b-ntmzcbeui0], input[b-ntmzcbeui0] {
+    width: 100%;
+    min-width: 0;
+    padding: .4rem;
+    color-scheme: dark;
+}
+
+.speed[b-ntmzcbeui0] {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+}
+
+.speed select[b-ntmzcbeui0] {
+    min-width: 5rem;
+}
+
+audio[b-ntmzcbeui0] {
+    width: 100%;
+}
+
+.queue[b-ntmzcbeui0] {
+    margin: .5rem 0 0;
+    padding-left: 1.5rem;
+    max-height: 12rem;
+    overflow: auto;
+}
+
+.current[b-ntmzcbeui0], .tags[b-ntmzcbeui0] {
+    color: var(--accent);
+}
+
+.song[b-ntmzcbeui0] {
+    height: 83px;
+    border-top: 1px solid var(--line);
+}
+
+.song button[b-ntmzcbeui0] {
+    min-width: 44px;
+}
+
+.notice[b-ntmzcbeui0] {
+    padding: .5rem .75rem;
+    color: #ffe3a8;
+    overflow-wrap: anywhere;
+}
+
+.editor-shade[b-ntmzcbeui0] {
+    --ink: #f3f1f7;
+    --line: #464052;
+    --panel: #211c2b;
+    --accent: #d7ff81;
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    background: #000b;
+    color: var(--ink);
+    padding: 1rem;
+}
+
+.editor[b-ntmzcbeui0] {
+    width: min(100%, 26rem);
+    overflow-wrap: anywhere;
+}
+/* /Rewards.razor.rz.scp.css */
+.randomizer-page[b-fcm0ryxedc] { max-width: 480px; }
+.random-result[b-fcm0ryxedc] { font-size: clamp(2rem, 8vw, 4rem); font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
