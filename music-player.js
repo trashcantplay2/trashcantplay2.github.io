@@ -1,13 +1,12 @@
 import { restoreFolder, saveFolder } from "./music-folder.js";
 import { readMp3Cover } from "./music-cover.js";
 
-export function createPlayer(audio, picker, callback, initialRate, timeline, coverImage, titleViewport) {
+export function createPlayer(audio, picker, callback, initialRate, timeline, coverImage, musicView) {
     const files = new Map();
     const scrubber = timeline.querySelector("input");
     const elapsed = timeline.querySelector("[data-elapsed]");
     const remaining = timeline.querySelector("[data-remaining]");
     const mediaSession = navigator.mediaSession;
-    const title = titleViewport.firstElementChild;
     let objectUrl;
     let coverUrl;
     let queue = [];
@@ -16,20 +15,27 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
     let repeat = "off";
     let disposed = false;
 
-    function updateRollingTitle() {
-        titleViewport.removeAttribute("data-rolling");
-        const distance = Math.ceil(title.getBoundingClientRect().width - titleViewport.clientWidth);
-        if (distance <= 1) return;
-        titleViewport.style.setProperty("--roll-distance", `-${distance}px`);
-        titleViewport.style.setProperty("--roll-duration", `${3 + distance / 28}s`);
-        titleViewport.setAttribute("data-rolling", "");
+    function updateRollingTitles() {
+        const titles = [...musicView.querySelectorAll(".rolling-title")];
+        // Read widths before changing styles so the visible library rows share a layout pass.
+        const distances = titles.map(viewport =>
+            Math.ceil(viewport.firstElementChild.getBoundingClientRect().width - viewport.clientWidth));
+        for (const [index, viewport] of titles.entries()) {
+            const distance = distances[index];
+            viewport.toggleAttribute("data-rolling", distance > 1);
+            if (distance <= 1) continue;
+            viewport.style.setProperty("--roll-distance", `-${distance}px`);
+            viewport.style.setProperty("--roll-duration", `${3 + distance / 28}s`);
+        }
     }
 
-    const titleResize = new ResizeObserver(updateRollingTitle);
-    titleResize.observe(titleViewport);
-    const titleText = new MutationObserver(updateRollingTitle);
-    titleText.observe(title, { characterData: true, childList: true, subtree: true });
-    updateRollingTitle();
+    const titleResize = new ResizeObserver(updateRollingTitles);
+    titleResize.observe(musicView);
+    const titleText = new MutationObserver(updateRollingTitles);
+    const titleChanges = { characterData: true, childList: true, subtree: true };
+    titleText.observe(musicView.querySelector(".now-playing .rolling-title"), titleChanges);
+    titleText.observe(musicView.querySelector(".library"), titleChanges);
+    updateRollingTitles();
 
     function clearCover() {
         coverImage.hidden = true;
