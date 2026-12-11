@@ -35,6 +35,7 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
     const titleChanges = { characterData: true, childList: true, subtree: true };
     titleText.observe(musicView.querySelector(".now-playing .rolling-title"), titleChanges);
     titleText.observe(musicView.querySelector(".library"), titleChanges);
+    titleText.observe(musicView.querySelector(".queue-region"), titleChanges);
     updateRollingTitles();
 
     function clearCover() {
@@ -274,6 +275,10 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
             const next = index + offset;
             if (next >= 0 && next < queue.length) await playFile(next);
             else if (repeat === "all" && queue.length > 1) await playFile((next + queue.length) % queue.length);
+        },
+
+        async playAt(position) {
+            if (position >= 0 && position < queue.length) await playFile(position);
         },
 
         seek(seconds) {

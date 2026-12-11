@@ -332,11 +332,12 @@ button:disabled[b-ntmzcbeui0], input:disabled[b-ntmzcbeui0], select:disabled[b-n
 }
 
 .queue[b-ntmzcbeui0] {
-    margin: 0;
-    padding: 0 0 .35rem 1.5rem;
-    max-height: 12rem;
-    overflow: auto;
-    overflow-wrap: anywhere;
+    max-height: 216px;
+    overflow-y: auto;
+}
+
+.queue .current[b-ntmzcbeui0] {
+    background: #e2c8ff12;
 }
 
 .current[b-ntmzcbeui0], .tags[b-ntmzcbeui0] {
