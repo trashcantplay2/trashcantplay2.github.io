@@ -1,4 +1,4 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @using Microsoft.AspNetCore.Components.Routing
 
 <div class="page">
@@ -7,6 +7,11 @@
             <a class="navbar-brand" href="/">My Apps</a>
             <div class="collapse navbar-collapse show">
                 <ul class="navbar-nav ms-auto mb-2 mb-lg-0 flex-row flex-nowrap">
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="/music" title="Music" aria-label="Music">
+                            <span aria-hidden="true">🎵</span>
+                        </NavLink>
+                    </li>
                     <li class="nav-item">
                         <NavLink class="nav-link" href="/" Match="NavLinkMatch.All">
                             <span aria-hidden="true">💰</span>
@@ -30,6 +35,11 @@
                     <li class="nav-item">
                         <NavLink class="nav-link" href="/pomodoro">
                             <span aria-hidden="true">🍅</span>
+                        </NavLink>
+                    </li>
+                    <li class="nav-item">
+                        <NavLink class="nav-link" href="/rewards" title="Random Number" aria-label="Random Number">
+                            <span aria-hidden="true">🎲</span>
                         </NavLink>
                     </li>
                 </ul>
@@ -65,5 +75,14 @@
     .navbar-nav .nav-link.active {
         background-color: rgba(255, 255, 255, 0.1);
         border-radius: 5px;
+    }
+
+    @@media (max-width: 575px) {
+        .navbar-nav .nav-link { font-size: 1.25rem; padding: 0.5rem 0.4rem; }
+        .navbar-brand { font-size: 1rem; margin-right: 0.5rem; }
+    }
+
+    @@media (max-width: 360px) {
+        .navbar-nav .nav-link { padding-inline: 0.28rem; }
     }
 </style>

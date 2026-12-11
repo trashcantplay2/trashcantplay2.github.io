@@ -1,0 +1,40 @@
+@page "/rewards"
+
+<PageTitle>Random Number</PageTitle>
+
+<div class="container mt-4 randomizer-page">
+    <h1 class="mb-4">🎲 Random Number</h1>
+    <div class="card p-4 shadow-sm">
+        <form @onsubmit="Roll" @onsubmit:preventDefault>
+            <label for="maximum" class="form-label">Maximum number</label>
+            <input id="maximum" class="form-control" type="number" min="1" max="2147483647" step="1" required
+                   @bind="maximum" @bind:event="oninput" aria-describedby="rangeHint" />
+            <p id="rangeHint" class="small text-muted mt-2">Choose a whole number of at least 1. The result includes both 1 and your maximum.</p>
+            <button class="btn btn-dark btn-lg w-100" type="submit" disabled="@(maximum is null or < 1)">Randomize</button>
+        </form>
+        <div class="random-result text-center mt-4" role="status" aria-live="polite" aria-atomic="true">
+            @if (result.HasValue)
+            {
+                <span class="visually-hidden">Roll @rollCount. Result: </span>
+                <span>@result</span>
+            }
+            else
+            {
+                <span class="text-muted">—</span>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private int? maximum = 30;
+    private long? result;
+    private int rollCount;
+
+    private void Roll()
+    {
+        if (maximum is not >= 1) return;
+        result = Random.Shared.NextInt64(1, (long)maximum.Value + 1);
+        rollCount++;
+    }
+}
