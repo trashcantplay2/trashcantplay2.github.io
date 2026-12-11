@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "myforfeit",
   "resources": {
-    "hash": "sha256-onbY3b/wTjjVW/In8sdubQ3nbLMsnJmEEpb2938Asn8=",
+    "hash": "sha256-+uY1CBTkuIyuiOrx3OOAwAnQZ9fj9XYjWEK8VwHc+D0=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
@@ -37,7 +37,7 @@
       "System.Collections.wasm": "sha256-RxCo0agMst1WrOOVwjlKginUAUGveiR6HENDyieNqkU=",
       "System.ComponentModel.wasm": "sha256-L16D0FGDI8cEl8+FPg2LMzu8XdIvUT3+jB9Df1KgyQI=",
       "System.Console.wasm": "sha256-2kBE6PzALAYJzsbeIe9sWl114lNtGbz8+V57NHICAQ4=",
-      "System.Linq.wasm": "sha256-AcdysIvEuEWx7z8Z8St1ih6xvXYodIuFQCu9WdgP2Sw=",
+      "System.Linq.wasm": "sha256-pO7fgICAtXfLOu3rbIf0gQ66Y7JyIQodH4t0yCP39Eo=",
       "System.Memory.wasm": "sha256-55PLijlkmkapCjpsLILj9XBS2TpPT5KWSMgGr8QfjNA=",
       "System.Private.Uri.wasm": "sha256-k69yCeeHGeUu112OhsxujuJt/BDKi24xMcGPXoHVQNk=",
       "System.Runtime.InteropServices.JavaScript.wasm": "sha256-/JIVFeR8VIYVXSQMnlAq6bHiWY7EaEaHU9UJ4c+j5u0=",
@@ -48,7 +48,7 @@
       "System.Text.RegularExpressions.wasm": "sha256-eAfvE4cOc8Cidt8Oe1tDecQn7dkurlQ6Dm8HArjIPzc=",
       "System.Threading.wasm": "sha256-+xz9UiODD84+PEkIhb1EUS108ybzxSSKNkr+0Ju5pr0=",
       "System.Private.CoreLib.wasm": "sha256-PhZaA4oY+LTwqqk4ZpgpRWk1X6E3K2kfYrTY0LjJ3Ww=",
-      "myforfeit.wasm": "sha256-ZvhyfQSY9X7p8jSu+65dgt5uvT5q6ZfirNEJSkrto5U="
+      "myforfeit.wasm": "sha256-3n83fct+Fl8NAW7ThuqIQqy8B6aRHF3T/oQMqG+XPbk="
     }
   },
   "cacheBootResources": true,

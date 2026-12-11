@@ -83,7 +83,7 @@ async function* readFrames(file, names) {
         if (version === 4 && (unsynchronized || flags & 0x02)) frame = removeUnsynchronization(frame);
         if ((version === 3 && flags & 0x20) || (version === 4 && flags & 0x40)) frame = frame.subarray(1);
         if (version === 4 && flags & 0x01) frame = frame.subarray(4);
-        yield { frame, version };
+        yield { name, frame, version };
     }
 }
 
@@ -97,8 +97,10 @@ export async function readMp3Cover(file) {
     return fallback;
 }
 
-export async function readMp3Artists(file) {
-    for await (const { frame, version } of readFrames(file, ["TPE1", "TP1"])) {
+export async function readMp3Metadata(file) {
+    const fields = { TIT2: "title", TT2: "title", TPE1: "artists", TP1: "artists", TALB: "album", TAL: "album" };
+    const metadata = { title: "", artists: [], album: "" };
+    for await (const { name, frame, version } of readFrames(file, Object.keys(fields))) {
         if (frame.length > 65536) continue;
         const encoding = frame[0];
         const text = frame.subarray(1);
@@ -113,17 +115,29 @@ export async function readMp3Artists(file) {
         } else {
             continue;
         }
-        const artists = decoded.split(version === 4 ? /\0/ : /\0|\s+\/\s+/)
-            .map(artist => artist.trim()).filter(Boolean);
-        if (artists.length) return artists;
+        const field = fields[name];
+        if (field === "artists") {
+            if (!metadata.artists.length)
+                metadata.artists = decoded.split(version === 4 ? /\0/ : /\0|\s+\/\s+/)
+                    .map(artist => artist.trim()).filter(Boolean);
+        } else {
+            metadata[field] ||= decoded.split("\0")[0].trim();
+        }
+        if (metadata.title && metadata.artists.length && metadata.album) return metadata;
     }
 
     if (file.size >= 128) {
         const legacy = new Uint8Array(await file.slice(-128).arrayBuffer());
         if (textAt(legacy, 0, 3) === "TAG") {
-            const artist = textAt(legacy, 33, 63).split("\0")[0].trim();
-            if (artist) return [artist];
+            metadata.title ||= legacyText(legacy, 3, 33);
+            metadata.album ||= legacyText(legacy, 63, 93);
+            const artist = legacyText(legacy, 33, 63);
+            if (!metadata.artists.length && artist) metadata.artists = [artist];
         }
     }
-    return [];
+    return metadata;
+}
+
+function legacyText(bytes, start, end) {
+    return textAt(bytes, start, end).split("\0")[0].trim();
 }
