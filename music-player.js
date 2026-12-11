@@ -1,5 +1,5 @@
 import { restoreFolder, saveFolder } from "./music-folder.js";
-import { readMp3Cover } from "./music-cover.js";
+import { readMp3Artists, readMp3Cover } from "./music-cover.js";
 
 export function createPlayer(audio, picker, callback, initialRate, timeline, coverImage, musicView) {
     const files = new Map();
@@ -157,6 +157,22 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
         for (const entry of entries) files.set(entry.track.id, entry);
     }
 
+    async function loadArtistTags(entries) {
+        const artists = {};
+        for (const entry of entries) {
+            const { file, track } = entry;
+            if (disposed || files.get(track.id) !== entry) return;
+            try {
+                track.artists ??= await readMp3Artists(file);
+                if (track.artists.length) artists[track.id] = track.artists;
+            } catch (error) {
+                console.warn("Couldn't read MP3 artist tags", track.title, error);
+            }
+        }
+        if (entries.length && files.get(entries[0].track.id) === entries[0])
+            notify("ArtistTagsLoaded", artists);
+    }
+
     async function folderChanged() {
         const selected = Array.from(picker.files);
         picker.value = "";
@@ -196,6 +212,7 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
         notify("FolderSelected", entries.map(({ track }) => track), folderName, null, true);
         try {
             navigator.storage?.persist?.().catch(() => {});
+            await loadArtistTags(entries);
             await saveFolder(folderName, entries);
             notify("FolderSaved", null);
         } catch (error) {
@@ -233,6 +250,7 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
                 if (!saved || disposed) return;
                 loadLibrary(saved.entries);
                 notify("FolderSelected", saved.entries.map(({ track }) => track), saved.folder, null, false);
+                await loadArtistTags(saved.entries);
             } catch (error) {
                 console.warn("MP3 folder restore failed", error);
                 notify("FolderSelected", null, null, "Couldn't restore the saved MP3 folder. Choose it again.", false);

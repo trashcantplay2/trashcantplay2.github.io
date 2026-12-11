@@ -211,7 +211,7 @@ h2[b-ntmzcbeui0] {
     justify-items: center;
 }
 
-button[b-ntmzcbeui0], select[b-ntmzcbeui0], input[b-ntmzcbeui0] {
+button[b-ntmzcbeui0], select[b-ntmzcbeui0], input[b-ntmzcbeui0], textarea[b-ntmzcbeui0] {
     font: inherit;
 }
 
@@ -364,7 +364,7 @@ button:disabled[b-ntmzcbeui0], input:disabled[b-ntmzcbeui0], select:disabled[b-n
     align-items: center;
 }
 
-select[b-ntmzcbeui0], input:not([type="file"], [type="range"])[b-ntmzcbeui0] {
+select[b-ntmzcbeui0], input:not([type="file"], [type="range"])[b-ntmzcbeui0], textarea[b-ntmzcbeui0] {
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
