@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "myforfeit",
   "resources": {
-    "hash": "sha256-u0P9v1A/xhTYDuN2vrVu/0/pkiU3KCNlrMXHtUks7j8=",
+    "hash": "sha256-LZJNMAhjnOFofQy0840yOP92fHK7sMzkhlWmWiswhmg=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
@@ -48,7 +48,7 @@
       "System.Text.RegularExpressions.wasm": "sha256-eAfvE4cOc8Cidt8Oe1tDecQn7dkurlQ6Dm8HArjIPzc=",
       "System.Threading.wasm": "sha256-+xz9UiODD84+PEkIhb1EUS108ybzxSSKNkr+0Ju5pr0=",
       "System.Private.CoreLib.wasm": "sha256-PhZaA4oY+LTwqqk4ZpgpRWk1X6E3K2kfYrTY0LjJ3Ww=",
-      "myforfeit.wasm": "sha256-c4KNcZsxvwBEAJGPKMs7Bn8PfP7aHB1bgFbUcqFPSc0="
+      "myforfeit.wasm": "sha256-ObsmihySF1Ru7LJCJbugN7cBQpW/AY9sC9vzWP1Vw3s="
     }
   },
   "cacheBootResources": true,
