@@ -112,16 +112,16 @@
         @if (Library.Count > 0)
         {
             <div class="filters" role="group" aria-label="Random playlist">
-                <label>
-                    <span class="sr-only">Playlist tag</span>
-                    <select @bind="SelectedTag">
-                        <option value="">All songs</option>
+                <details class="tag-picker">
+                    <summary>@(SelectedTags.Count == 0 ? "All songs" : $"{SelectedTags.Count} selected")</summary>
+                    <div class="tag-options" role="group" aria-label="Playlist tags">
+                        <button type="button" aria-pressed="@(SelectedTags.Count == 0 ? "true" : "false")" @onclick="SelectedTags.Clear">All songs</button>
                         @foreach (var tag in AvailableTags)
                         {
-                            <option value="@tag">@tag</option>
+                            <button type="button" @key="tag" aria-pressed="@(SelectedTags.Contains(tag) ? "true" : "false")" @onclick="() => ToggleTag(tag)">@tag</button>
                         }
-                    </select>
-                </label>
+                    </div>
+                </details>
                 <label>
                     <span class="sr-only">Number of songs</span>
                     <input type="number" min="1" max="@Math.Max(1, EligibleCount)" inputmode="numeric" @bind="RequestedCount" />
@@ -129,6 +129,7 @@
                 <button type="button" class="icon-button shuffle" disabled="@(Busy || EligibleCount == 0)" aria-label="Shuffle and play" title="Shuffle and play" @onclick="BuildPlaylist">
                     <MusicIcon Name="shuffle" />
                 </button>
+                <small class="matching-songs" role="status">@EligibleCount @(EligibleCount == 1 ? "song" : "songs")</small>
             </div>
             <label class="search">
                 <MusicIcon Name="search" />

@@ -18,7 +18,8 @@ public partial class Music
     private Dictionary<string, MusicSearchMetadata> SearchMetadata = [];
     private List<MusicTrack> Library = [];
     private List<MusicTrack> Queue = [];
-    private string SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
+    private readonly HashSet<string> SelectedTags = new(TagComparer);
+    private string Search = "", TagDraft = "", EditingTitle = "";
     private string? EditingId, Message, FolderName, FolderSaveError;
     private int? RequestedCount = 5;
     private int ActiveIndex = -1;
@@ -44,8 +45,14 @@ public partial class Music
     }
     private IEnumerable<string> AvailableTags => Library.SelectMany(TagsFor).Distinct(TagComparer).OrderBy(tag => tag, TagComparer);
     private IEnumerable<MusicTrack> EligibleSongs => Library.Where(song =>
-        SelectedTag.Length == 0 || TagsFor(song).Contains(SelectedTag, TagComparer));
+        SelectedTags.Count == 0 || TagsFor(song).Any(SelectedTags.Contains));
     private int EligibleCount => EligibleSongs.Count();
+
+    private void ToggleTag(string tag)
+    {
+        if (!SelectedTags.Add(tag))
+            SelectedTags.Remove(tag);
+    }
     private MusicTrack? CurrentTrack => ActiveIndex >= 0 && ActiveIndex < Queue.Count ? Queue[ActiveIndex] : null;
     private string RateValue => FormatRate(Rate);
     private string RepeatLabel => Repeat switch
@@ -187,7 +194,7 @@ public partial class Music
             var updated = new Dictionary<string, string[]>(TagOverrides) { [id] = values };
             await Storage.SetItemAsync("music.tagOverrides", updated);
             TagOverrides = updated;
-            SelectedTag = AvailableTags.FirstOrDefault(tag => TagComparer.Equals(tag, SelectedTag)) ?? "";
+            SelectedTags.IntersectWith(AvailableTags);
             CloseEditor();
         });
     }
@@ -236,7 +243,8 @@ public partial class Music
             Queue = [];
             ActiveIndex = -1;
             Playing = CanSeek = false;
-            SelectedTag = Search = "";
+            SelectedTags.Clear();
+            Search = "";
         }
         Message = notice;
         StateHasChanged();
@@ -248,6 +256,7 @@ public partial class Music
         if (Disposed)
             return;
         SearchMetadata = metadata;
+        SelectedTags.IntersectWith(AvailableTags);
         StateHasChanged();
     });
 
