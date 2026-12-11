@@ -6,7 +6,7 @@
 
 <PageTitle>Music</PageTitle>
 
-<div class="music">
+<div class="music" @ref="musicView">
     <h1 class="sr-only">Music</h1>
 
     <section class="player" aria-label="Music player">
@@ -15,7 +15,7 @@
             <img class="cover-image" @ref="coverImage" alt="" hidden />
         </div>
         <div class="now-playing" aria-live="polite">
-            <h2 class="rolling-title" @ref="titleViewport"><span>@(CurrentTrack?.Title ?? "Nothing playing")</span></h2>
+            <h2 class="rolling-title"><span>@(CurrentTrack?.Title ?? "Nothing playing")</span></h2>
             <p>@(CurrentTrack?.Folder ?? "Choose an MP3 folder to begin")</p>
         </div>
 
@@ -140,7 +140,7 @@
                             <MusicIcon Name="play" />
                         </button>
                         <div class="track-text">
-                            <strong>@song.Title</strong>
+                            <strong class="rolling-title"><span>@song.Title</span></strong>
                             @if (TagsFor(song).Length > 0)
                             {
                                 <small class="tags">@string.Join(" · ", TagsFor(song))</small>
