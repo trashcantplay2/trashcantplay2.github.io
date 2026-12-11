@@ -12,9 +12,10 @@
     <section class="player" aria-label="Music player">
         <div class="artwork" aria-hidden="true">
             <div class="artwork-disc"><MusicIcon Name="music" /></div>
+            <img class="cover-image" @ref="coverImage" alt="" hidden />
         </div>
         <div class="now-playing" aria-live="polite">
-            <h2>@(CurrentTrack?.Title ?? "Nothing playing")</h2>
+            <h2 class="rolling-title" @ref="titleViewport"><span>@(CurrentTrack?.Title ?? "Nothing playing")</span></h2>
             <p>@(CurrentTrack?.Folder ?? "Choose an MP3 folder to begin")</p>
         </div>
 

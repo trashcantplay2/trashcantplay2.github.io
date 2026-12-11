@@ -10,7 +10,7 @@ public partial class Music
     private static readonly double[] Speeds = [1, 1.1, 1.25, 1.5, 1.75, 2];
     private static readonly StringComparer TagComparer = StringComparer.OrdinalIgnoreCase;
 
-    private ElementReference audio, filePicker, tagInput, timeline;
+    private ElementReference audio, filePicker, tagInput, timeline, coverImage, titleViewport;
     private IJSObjectReference? module, player;
     private DotNetObjectReference<Music>? callback;
     private Dictionary<string, string[]> Tags = [];
@@ -75,7 +75,8 @@ public partial class Music
                 return;
             }
             callback = DotNetObjectReference.Create(this);
-            player = await module.InvokeAsync<IJSObjectReference>("createPlayer", audio, filePicker, callback, Rate, timeline);
+            player = await module.InvokeAsync<IJSObjectReference>("createPlayer", audio, filePicker, callback, Rate, timeline,
+                coverImage, titleViewport);
             if (Disposed)
             {
                 await ReleasePlayer();

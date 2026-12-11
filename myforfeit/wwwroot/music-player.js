@@ -1,17 +1,56 @@
 import { restoreFolder, saveFolder } from "./music-folder.js";
+import { readMp3Cover } from "./music-cover.js";
 
-export function createPlayer(audio, picker, callback, initialRate, timeline) {
+export function createPlayer(audio, picker, callback, initialRate, timeline, coverImage, titleViewport) {
     const files = new Map();
     const scrubber = timeline.querySelector("input");
     const elapsed = timeline.querySelector("[data-elapsed]");
     const remaining = timeline.querySelector("[data-remaining]");
     const mediaSession = navigator.mediaSession;
+    const title = titleViewport.firstElementChild;
     let objectUrl;
+    let coverUrl;
     let queue = [];
     let index = -1;
     let rate = initialRate;
     let repeat = "off";
     let disposed = false;
+
+    function updateRollingTitle() {
+        titleViewport.removeAttribute("data-rolling");
+        const distance = Math.ceil(title.getBoundingClientRect().width - titleViewport.clientWidth);
+        if (distance <= 1) return;
+        titleViewport.style.setProperty("--roll-distance", `-${distance}px`);
+        titleViewport.style.setProperty("--roll-duration", `${3 + distance / 28}s`);
+        titleViewport.setAttribute("data-rolling", "");
+    }
+
+    const titleResize = new ResizeObserver(updateRollingTitle);
+    titleResize.observe(titleViewport);
+    const titleText = new MutationObserver(updateRollingTitle);
+    titleText.observe(title, { characterData: true, childList: true, subtree: true });
+    updateRollingTitle();
+
+    function clearCover() {
+        coverImage.hidden = true;
+        coverImage.removeAttribute("src");
+        if (coverUrl) URL.revokeObjectURL(coverUrl);
+        coverUrl = undefined;
+    }
+
+    function showCover() {
+        if (coverUrl && coverImage.currentSrc === coverUrl) coverImage.hidden = false;
+    }
+
+    async function loadCover(file, trackUrl) {
+        const cover = await readMp3Cover(file);
+        if (!cover || disposed || objectUrl !== trackUrl) return;
+        coverUrl = URL.createObjectURL(cover);
+        coverImage.src = coverUrl;
+    }
+
+    coverImage.addEventListener("load", showCover);
+    coverImage.addEventListener("error", clearCover);
 
     function notify(method, ...args) {
         if (!disposed) callback.invokeMethodAsync(method, ...args).catch(console.error);
@@ -64,6 +103,7 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
         audio.removeAttribute("src");
         audio.load();
         URL.revokeObjectURL(previousUrl);
+        clearCover();
         if (mediaSession) {
             mediaSession.metadata = null;
             mediaSession.playbackState = "none";
@@ -78,7 +118,8 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
         objectUrl = URL.createObjectURL(file);
         audio.src = objectUrl;
         if (mediaSession && typeof MediaMetadata === "function")
-            mediaSession.metadata = new MediaMetadata({ title: track.title });
+            mediaSession.metadata = new MediaMetadata({ title: track.title, artwork: [] });
+        loadCover(file, objectUrl).catch(error => console.warn("Couldn't read MP3 cover art", error));
         applyRate();
         playbackState();
         await audio.play();
@@ -219,6 +260,10 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
 
         dispose() {
             disposed = true;
+            titleResize.disconnect();
+            titleText.disconnect();
+            coverImage.removeEventListener("load", showCover);
+            coverImage.removeEventListener("error", clearCover);
             picker.removeEventListener("change", folderChanged);
             scrubber.removeEventListener("input", scrub);
             for (const [event, handler] of Object.entries(audioListeners)) audio.removeEventListener(event, handler);
