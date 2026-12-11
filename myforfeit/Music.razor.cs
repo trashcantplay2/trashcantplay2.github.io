@@ -14,7 +14,8 @@ public partial class Music
     private IJSObjectReference? module, player;
     private DotNetObjectReference<Music>? callback;
     private Dictionary<string, string[]> Tags = [];
-    private Dictionary<string, string[]> ArtistTags = [], TagOverrides = [];
+    private Dictionary<string, string[]> TagOverrides = [];
+    private Dictionary<string, MusicSearchMetadata> SearchMetadata = [];
     private List<MusicTrack> Library = [];
     private List<MusicTrack> Queue = [];
     private string SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
@@ -25,9 +26,22 @@ public partial class Music
     private RepeatMode Repeat;
     private bool Ready, Busy, Playing, CanSeek, FocusEditor, Disposed, SavingFolder;
 
-    private List<MusicTrack> VisibleSongs => Library.Where(song =>
-        song.Title.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        song.Folder.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+    private List<MusicTrack> VisibleSongs
+    {
+        get
+        {
+            var query = Search.Trim();
+            return query.Length == 0 ? Library : Library.Where(song => MatchesSearch(song, query)).ToList();
+        }
+    }
+
+    private bool MatchesSearch(MusicTrack song, string query)
+    {
+        bool ContainsQuery(string value) => value.Contains(query, StringComparison.OrdinalIgnoreCase);
+        return ContainsQuery(song.Title + ".mp3") || ContainsQuery(song.Folder) ||
+            (SearchMetadata.TryGetValue(song.Id, out var metadata) &&
+                (ContainsQuery(metadata.Title) || ContainsQuery(metadata.Album) || metadata.Artists.Any(ContainsQuery)));
+    }
     private IEnumerable<string> AvailableTags => Library.SelectMany(TagsFor).Distinct(TagComparer).OrderBy(tag => tag, TagComparer);
     private IEnumerable<MusicTrack> EligibleSongs => Library.Where(song =>
         SelectedTag.Length == 0 || TagsFor(song).Contains(SelectedTag, TagComparer));
@@ -49,7 +63,7 @@ public partial class Music
         if (TagOverrides.TryGetValue(song.Id, out var custom))
             return custom;
         return (Tags.GetValueOrDefault(song.Id) ?? [])
-            .Union(ArtistTags.GetValueOrDefault(song.Id) ?? [], TagComparer).ToArray();
+            .Union(SearchMetadata.GetValueOrDefault(song.Id)?.Artists ?? [], TagComparer).ToArray();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -213,7 +227,7 @@ public partial class Music
         if (tracks is not null)
         {
             Library = tracks;
-            ArtistTags = [];
+            SearchMetadata = [];
             FolderName = folder;
             SavingFolder = saving;
             FolderSaveError = null;
@@ -227,11 +241,11 @@ public partial class Music
     });
 
     [JSInvokable]
-    public Task ArtistTagsLoaded(Dictionary<string, string[]> artists) => InvokeAsync(() =>
+    public Task SearchMetadataLoaded(Dictionary<string, MusicSearchMetadata> metadata) => InvokeAsync(() =>
     {
         if (Disposed)
             return;
-        ArtistTags = artists;
+        SearchMetadata = metadata;
         StateHasChanged();
     });
 

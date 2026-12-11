@@ -131,7 +131,7 @@
             </div>
             <label class="search">
                 <MusicIcon Name="search" />
-                <input type="search" aria-label="Search library" placeholder="Search library" @bind="Search" @bind:event="oninput" />
+                <input type="search" aria-label="Search library" placeholder="Filename, title, artist, or album" @bind="Search" @bind:event="oninput" />
             </label>
             <div>
                 <Virtualize @key="Library" Items="@VisibleSongs" Context="song" ItemSize="72">
