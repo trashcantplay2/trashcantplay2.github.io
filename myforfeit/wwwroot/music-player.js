@@ -45,7 +45,14 @@ export function createPlayer(audio, picker, callback, initialRate, timeline, cov
     }
 
     function showCover() {
-        if (coverUrl && coverImage.currentSrc === coverUrl) coverImage.hidden = false;
+        if (!coverUrl || coverImage.currentSrc !== coverUrl) return;
+        coverImage.hidden = false;
+        if (mediaSession?.metadata) {
+            mediaSession.metadata.artwork = [{
+                src: coverUrl,
+                sizes: `${coverImage.naturalWidth}x${coverImage.naturalHeight}`,
+            }];
+        }
     }
 
     async function loadCover(file, trackUrl) {
