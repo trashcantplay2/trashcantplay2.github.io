@@ -1,52 +1,74 @@
+@page "/"
 @page "/music"
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@inject IConfiguration Configuration
 @inject ILocalStorageService Storage
 
-<PageTitle>Music | My Apps</PageTitle>
+<PageTitle>Music</PageTitle>
 
 <div class="music">
-    <header class="music-heading">
-        <h1>Music</h1>
-    </header>
+    <h1 class="sr-only">Music</h1>
 
-    <section class="panel player" aria-label="Player">
-        <div class="now-playing">
-            <div class="art">
-                @if (CurrentTrack?.Artwork is string artwork)
-                {
-                    <img src="@artwork" alt="" />
-                }
-                else
-                {
-                    <span aria-hidden="true">♫</span>
-                }
-            </div>
-            <div class="track-text" aria-live="polite">
-                <strong>@(CurrentTrack?.Title ?? "Nothing playing")</strong>
-                <small>@(CurrentTrack?.Artist ?? "Choose a song or build a playlist")</small>
+    <section class="player" aria-label="Music player">
+        <div class="artwork" aria-hidden="true">
+            <div class="artwork-disc"><MusicIcon Name="music" /></div>
+        </div>
+        <div class="now-playing" aria-live="polite">
+            <h2>@(CurrentTrack?.Title ?? "Nothing playing")</h2>
+            <p>@(CurrentTrack?.Folder ?? "Choose an MP3 folder to begin")</p>
+        </div>
+
+        <audio @ref="audio" preload="metadata" hidden></audio>
+        <div class="timeline" @ref="timeline">
+            <input type="range" min="0" max="100" step="any" value="0" disabled aria-label="Playback position" />
+            <div class="times" aria-hidden="true">
+                <span data-elapsed>0:00</span>
+                <span data-remaining>−0:00</span>
             </div>
         </div>
-        <audio @ref="audio" controls hidden="@(!LocalPlaying)"></audio>
-        <div class="transport">
-            <button type="button" disabled="@(ActiveIndex <= 0 || Busy)" @onclick="() => Move(-1)">Previous</button>
-            <button type="button" class="accent" disabled="@(CurrentTrack is null || Busy)" @onclick="Toggle">@(Playing ? "Pause" : "Play")</button>
-            <button type="button" disabled="@(ActiveIndex < 0 || ActiveIndex >= Queue.Count - 1 || Busy)" @onclick="() => Move(1)">Next</button>
+
+        <div class="glass controls">
+            <div class="transport" role="group" aria-label="Playback controls">
+                <button type="button" class="icon-button seek" disabled="@(!CanSeek || Busy)" aria-label="Back 10 seconds" title="Back 10 seconds" @onclick="() => Seek(-10)">
+                    <MusicIcon Name="rewind" /><span aria-hidden="true">10</span>
+                </button>
+                <button type="button" class="icon-button" disabled="@(!CanMovePrevious || Busy)" aria-label="Previous song" title="Previous song" @onclick="() => Move(-1)">
+                    <MusicIcon Name="previous" />
+                </button>
+                <button type="button" class="icon-button play-button" disabled="@(CurrentTrack is null || Busy)" aria-label="@(Playing ? "Pause" : "Play")" @onclick="Toggle">
+                    <MusicIcon Name="@(Playing ? "pause" : "play")" />
+                </button>
+                <button type="button" class="icon-button" disabled="@(!CanMoveNext || Busy)" aria-label="Next song" title="Next song" @onclick="() => Move(1)">
+                    <MusicIcon Name="next" />
+                </button>
+                <button type="button" class="icon-button seek" disabled="@(!CanSeek || Busy)" aria-label="Forward 10 seconds" title="Forward 10 seconds" @onclick="() => Seek(10)">
+                    <MusicIcon Name="forward" /><span aria-hidden="true">10</span>
+                </button>
+            </div>
+            <div class="options">
+                <label class="speed" title="Playback speed">
+                    <span class="sr-only">Playback speed</span>
+                    <select value="@RateValue" disabled="@(!Ready || Busy)" @onchange="ChangeSpeed">
+                        @foreach (var rate in Speeds)
+                        {
+                            <option value="@FormatRate(rate)">@FormatRate(rate)×</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="icon-button repeat @(Repeat != RepeatMode.Off ? "active" : null)" disabled="@(!Ready || Busy)" aria-label="@RepeatLabel" title="@RepeatLabel" aria-pressed="@(Repeat != RepeatMode.Off ? "true" : "false")" @onclick="CycleRepeat">
+                    <MusicIcon Name="repeat" />
+                    @if (Repeat == RepeatMode.One)
+                    {
+                        <span aria-hidden="true">1</span>
+                    }
+                </button>
+            </div>
         </div>
-        <label class="speed">
-            Playback speed
-            <select value="@RateValue" disabled="@(!Ready || Busy)" @onchange="ChangeSpeed">
-                @foreach (var rate in Speeds)
-                {
-                    <option value="@FormatRate(rate)">@FormatRate(rate)×</option>
-                }
-            </select>
-        </label>
+
         @if (Queue.Count > 1)
         {
-            <details>
-                <summary>Playlist · @Queue.Count songs</summary>
+            <details class="surface queue-panel">
+                <summary><MusicIcon Name="queue" /> Queue <span>@Queue.Count</span></summary>
                 <ol class="queue">
                     @for (var i = 0; i < Queue.Count; i++)
                     {
@@ -62,66 +84,66 @@
         <p class="notice" role="status">@Message</p>
     }
 
-    <section class="panel" aria-labelledby="playlist-title">
-        <h2 id="playlist-title">Random playlist</h2>
-        <div class="filters">
-            <label>
-                Tag
-                <select @bind="SelectedTag">
-                    <option value="">All songs</option>
-                    @foreach (var tag in AvailableTags)
-                    {
-                        <option value="@tag">@tag</option>
-                    }
-                </select>
-            </label>
-            <label>
-                Songs
-                <input type="number" min="1" max="@Math.Max(1, EligibleCount)" inputmode="numeric" @bind="RequestedCount" />
+    <section class="surface library" aria-labelledby="library-title">
+        <div class="section-heading">
+            <div class="track-text">
+                <h2 id="library-title">Library</h2>
+                @if (FolderName is not null)
+                {
+                    <small>@FolderName · @Library.Count @(Library.Count == 1 ? "song" : "songs")</small>
+                }
+            </div>
+            <label class="glass icon-button folder-picker" title="Choose MP3 folder">
+                <MusicIcon Name="folder" />
+                <input @ref="filePicker" type="file" webkitdirectory multiple aria-label="Choose MP3 folder" disabled="@(!Ready || Busy || EditingId is not null)" />
             </label>
         </div>
-        <button type="button" class="accent full" disabled="@(!Ready || Busy || EligibleCount == 0)" @onclick="BuildPlaylist">Shuffle &amp; play</button>
-        <small>@EligibleCount matching @(EligibleCount == 1 ? "song" : "songs")</small>
-    </section>
 
-    <section class="panel" aria-labelledby="library-title">
-        <h2 id="library-title">Library</h2>
-        <div class="sources">
-            <button type="button" class="@(Source == Apple ? "selected" : null)" aria-pressed="@(Source == Apple ? "true" : "false")" disabled="@Busy" @onclick="() => SwitchSource(Apple)">Apple Music</button>
-            <button type="button" class="@(Source == Files ? "selected" : null)" aria-pressed="@(Source == Files ? "true" : "false")" disabled="@Busy" @onclick="() => SwitchSource(Files)">MP3 files</button>
-        </div>
-        @if (Source == Apple)
-        {
-            <button type="button" class="full" disabled="@(!AppleReady || Busy)" @onclick="LoadApple">
-                @(AppleLoaded ? "Refresh Apple Music library" : "Connect Apple Music")
-            </button>
-            @if (!string.IsNullOrEmpty(AppleNotice))
-            {
-                <small>@AppleNotice</small>
-            }
-        }
-        <div hidden="@(Source != Files)">
-            <label class="file-label">
-                Add MP3 files
-                <input @ref="filePicker" type="file" accept=".mp3,audio/mpeg" multiple disabled="@(!Ready || Busy || EditingId is not null)" />
-            </label>
-        </div>
         @if (Library.Count > 0)
         {
+            <div class="filters" role="group" aria-label="Random playlist">
+                <label>
+                    <span class="sr-only">Playlist tag</span>
+                    <select @bind="SelectedTag">
+                        <option value="">All songs</option>
+                        @foreach (var tag in AvailableTags)
+                        {
+                            <option value="@tag">@tag</option>
+                        }
+                    </select>
+                </label>
+                <label>
+                    <span class="sr-only">Number of songs</span>
+                    <input type="number" min="1" max="@Math.Max(1, EligibleCount)" inputmode="numeric" @bind="RequestedCount" />
+                </label>
+                <button type="button" class="icon-button shuffle" disabled="@(Busy || EligibleCount == 0)" aria-label="Shuffle and play" title="Shuffle and play" @onclick="BuildPlaylist">
+                    <MusicIcon Name="shuffle" />
+                </button>
+            </div>
             <label class="search">
-                Search songs
-                <input type="search" placeholder="Title or artist" @bind="Search" @bind:event="oninput" />
+                <MusicIcon Name="search" />
+                <input type="search" aria-label="Search library" placeholder="Search library" @bind="Search" @bind:event="oninput" />
             </label>
             <div>
-                <Virtualize @key="Source" Items="@VisibleSongs" Context="song" ItemSize="83">
+                <Virtualize @key="Library" Items="@VisibleSongs" Context="song" ItemSize="72">
                     <div class="song">
+                        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Play {song.Title}")" @onclick="() => Start([song])">
+                            <MusicIcon Name="play" />
+                        </button>
                         <div class="track-text">
                             <strong>@song.Title</strong>
-                            <small>@song.Artist</small>
-                            <small class="tags">@string.Join(" · ", TagsFor(song))</small>
+                            @if (TagsFor(song).Length > 0)
+                            {
+                                <small class="tags">@string.Join(" · ", TagsFor(song))</small>
+                            }
+                            else
+                            {
+                                <small>@song.Folder</small>
+                            }
                         </div>
-                        <button type="button" disabled="@Busy" aria-label="@($"Play {song.Title}")" @onclick="() => Start([song])">▶</button>
-                        <button type="button" disabled="@Busy" aria-label="@($"Edit tags for {song.Title}")" @onclick="() => Edit(song)">Tags</button>
+                        <button type="button" class="icon-button" disabled="@Busy" aria-label="@($"Edit tags for {song.Title}")" title="Edit tags" @onclick="() => Edit(song)">
+                            <MusicIcon Name="tag" />
+                        </button>
                     </div>
                 </Virtualize>
             </div>
@@ -132,16 +154,16 @@
 @if (EditingId is not null)
 {
     <div class="editor-shade">
-        <form class="panel editor" role="dialog" aria-modal="true" aria-labelledby="tag-title" @onsubmit="SaveTags" @onsubmit:preventDefault @onkeydown="HandleEditorKey">
-            <h2 id="tag-title">Tags for @EditingTitle</h2>
+        <form class="glass editor" role="dialog" aria-modal="true" aria-labelledby="tag-title" @onsubmit="SaveTags" @onsubmit:preventDefault @onkeydown="HandleEditorKey">
+            <div class="section-heading">
+                <h2 id="tag-title">Tags for @EditingTitle</h2>
+                <button type="button" class="icon-button" aria-label="Cancel" @onclick="CloseEditor"><MusicIcon Name="close" /></button>
+            </div>
             <label>
                 Separate tags with commas
                 <input type="text" placeholder="Workout, favorites" @bind="TagDraft" @bind:event="oninput" @ref="tagInput" />
             </label>
-            <div class="transport">
-                <button type="button" @onclick="CloseEditor">Cancel</button>
-                <button type="submit" class="accent">Save tags</button>
-            </div>
+            <button type="submit" class="save">Save tags</button>
         </form>
     </div>
 }

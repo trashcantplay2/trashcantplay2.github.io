@@ -7,35 +7,41 @@ namespace myforfeit;
 
 public partial class Music
 {
-    private const string Apple = "apple";
-    private const string Files = "files";
     private static readonly double[] Speeds = [1, 1.1, 1.25, 1.5, 1.75, 2];
     private static readonly StringComparer TagComparer = StringComparer.OrdinalIgnoreCase;
 
-    private ElementReference audio, filePicker, tagInput;
+    private ElementReference audio, filePicker, tagInput, timeline;
     private IJSObjectReference? module, player;
     private DotNetObjectReference<Music>? callback;
     private Dictionary<string, string[]> Tags = [];
-    private List<MusicTrack> AppleSongs = [], FileSongs = [];
+    private List<MusicTrack> Library = [];
     private List<MusicTrack> Queue = [];
-    private string Source = Apple, SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
-    private string? EditingId, ActiveSource, Message, AppleNotice;
+    private string SelectedTag = "", Search = "", TagDraft = "", EditingTitle = "";
+    private string? EditingId, Message, FolderName;
     private int? RequestedCount = 5;
     private int ActiveIndex = -1;
     private double Rate = 1;
-    private bool Ready, AppleReady, AppleLoaded, Busy, Playing, FocusEditor, Disposed;
+    private RepeatMode Repeat;
+    private bool Ready, Busy, Playing, CanSeek, FocusEditor, Disposed;
 
-    private List<MusicTrack> Library => Source == Apple ? AppleSongs : FileSongs;
     private List<MusicTrack> VisibleSongs => Library.Where(song =>
         song.Title.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase) ||
-        song.Artist.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        song.Folder.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
     private IEnumerable<string> AvailableTags => Library.SelectMany(TagsFor).Distinct(TagComparer).OrderBy(tag => tag, TagComparer);
     private IEnumerable<MusicTrack> EligibleSongs => Library.Where(song =>
         SelectedTag.Length == 0 || TagsFor(song).Contains(SelectedTag, TagComparer));
     private int EligibleCount => EligibleSongs.Count();
     private MusicTrack? CurrentTrack => ActiveIndex >= 0 && ActiveIndex < Queue.Count ? Queue[ActiveIndex] : null;
-    private bool LocalPlaying => ActiveSource == Files;
     private string RateValue => FormatRate(Rate);
+    private string RepeatLabel => Repeat switch
+    {
+        RepeatMode.All => "Repeat playlist",
+        RepeatMode.One => "Repeat one song",
+        _ => "Repeat off"
+    };
+    private bool CanMovePrevious => ActiveIndex > 0 || CanWrapQueue;
+    private bool CanMoveNext => ActiveIndex >= 0 && (ActiveIndex < Queue.Count - 1 || CanWrapQueue);
+    private bool CanWrapQueue => Repeat == RepeatMode.All && Queue.Count > 1;
     private static string FormatRate(double rate) => rate.ToString("0.##", CultureInfo.InvariantCulture);
     private string[] TagsFor(MusicTrack song) => Tags.GetValueOrDefault(song.Id) ?? [];
 
@@ -69,31 +75,13 @@ public partial class Music
                 return;
             }
             callback = DotNetObjectReference.Create(this);
-            player = await module.InvokeAsync<IJSObjectReference>("createPlayer", audio, filePicker, callback, Rate);
+            player = await module.InvokeAsync<IJSObjectReference>("createPlayer", audio, filePicker, callback, Rate, timeline);
             if (Disposed)
             {
                 await ReleasePlayer();
                 return;
             }
             Ready = true;
-            var token = Configuration["AppleMusic:DeveloperToken"]?.Trim();
-            AppleNotice = string.IsNullOrEmpty(token)
-                ? "Apple Music needs a MusicKit developer token. You can play MP3 files now."
-                : "Loading Apple Music…";
-            StateHasChanged();
-            if (!string.IsNullOrEmpty(token))
-            {
-                try
-                {
-                    await player.InvokeVoidAsync("prepareApple", token);
-                    AppleReady = true;
-                    AppleNotice = null;
-                }
-                catch (JSException ex)
-                {
-                    AppleNotice = ErrorText(ex);
-                }
-            }
         }
         catch (JSException)
         {
@@ -101,22 +89,6 @@ public partial class Music
         }
         if (!Disposed)
             StateHasChanged();
-    }
-
-    private async Task LoadApple() => await Run(async () =>
-    {
-        AppleSongs = await player!.InvokeAsync<List<MusicTrack>>("loadApple");
-        AppleLoaded = true;
-        if (!AvailableTags.Contains(SelectedTag, TagComparer))
-            SelectedTag = "";
-        Message = AppleSongs.Count == 0 ? "Your Apple Music library has no songs." : null;
-    });
-
-    private void SwitchSource(string source)
-    {
-        Source = source;
-        SelectedTag = Search = "";
-        Message = null;
     }
 
     private async Task BuildPlaylist()
@@ -135,13 +107,27 @@ public partial class Music
     {
         Queue = tracks;
         ActiveIndex = 0;
-        ActiveSource = Source;
-        Playing = false;
-        await player!.InvokeVoidAsync("start", Source, tracks.Select(track => track.Id).ToArray());
+        Playing = CanSeek = false;
+        await player!.InvokeVoidAsync("start", tracks.Select(track => track.Id).ToArray());
     });
 
     private Task Toggle() => Run(() => player!.InvokeVoidAsync("toggle").AsTask());
     private Task Move(int offset) => Run(() => player!.InvokeVoidAsync("move", offset).AsTask());
+    private Task Seek(int seconds) => Run(() => player!.InvokeVoidAsync("seek", seconds).AsTask());
+
+    private Task CycleRepeat() => Run(async () =>
+    {
+        var next = Repeat switch
+        {
+            RepeatMode.Off => RepeatMode.All,
+            RepeatMode.All => RepeatMode.One,
+            _ => RepeatMode.Off
+        };
+        await player!.InvokeVoidAsync("setRepeat", next.ToString().ToLowerInvariant());
+        Repeat = next;
+    });
+
+    private enum RepeatMode { Off, All, One }
 
     private async Task ChangeSpeed(ChangeEventArgs args)
     {
@@ -213,23 +199,31 @@ public partial class Music
     private static string ErrorText(JSException ex) => ex.Message.Split('\n')[0];
 
     [JSInvokable]
-    public Task FilesAdded(List<MusicTrack> tracks, string? notice) => InvokeAsync(() =>
+    public Task FolderSelected(List<MusicTrack>? tracks, string? folder, string? notice) => InvokeAsync(() =>
     {
         if (Disposed)
             return;
-        FileSongs = tracks;
+        if (tracks is not null)
+        {
+            Library = tracks;
+            FolderName = folder;
+            Queue = [];
+            ActiveIndex = -1;
+            Playing = CanSeek = false;
+            SelectedTag = Search = "";
+        }
         Message = notice;
         StateHasChanged();
     });
 
     [JSInvokable]
-    public Task PlaybackChanged(string source, int index, bool playing, string? error) => InvokeAsync(() =>
+    public Task PlaybackChanged(int index, bool playing, bool canSeek, string? error) => InvokeAsync(() =>
     {
-        if (Disposed || ActiveSource != source)
+        if (Disposed || index < 0 || index >= Queue.Count)
             return;
-        if (index >= 0 && index < Queue.Count)
-            ActiveIndex = index;
+        ActiveIndex = index;
         Playing = playing;
+        CanSeek = canSeek;
         if (error is not null)
             Message = error;
         StateHasChanged();
