@@ -108,7 +108,8 @@ public partial class Music
         Queue = tracks;
         ActiveIndex = 0;
         Playing = CanSeek = false;
-        await player!.InvokeVoidAsync("start", tracks.Select(track => track.Id).ToArray());
+        // Pass the IDs as one JS argument instead of expanding them into the interop params array.
+        await player!.InvokeVoidAsync("start", (object)tracks.Select(track => track.Id).ToArray());
     });
 
     private Task Toggle() => Run(() => player!.InvokeVoidAsync("toggle").AsTask());

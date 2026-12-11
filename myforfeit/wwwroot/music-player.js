@@ -145,6 +145,8 @@ export function createPlayer(audio, picker, callback, initialRate, timeline) {
 
     return {
         async start(ids) {
+            if (!Array.isArray(ids) || ids.length === 0 || ids.some(id => !files.has(id)))
+                throw new Error("This song is no longer available. Choose the MP3 folder again.");
             queue = ids;
             await playFile(0);
         },
